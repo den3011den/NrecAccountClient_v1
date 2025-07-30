@@ -7,15 +7,15 @@ namespace NrecAccountClient
         static async Task Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.WriteLine("=== КЛИЕНТ NRECAccount (.NET 8) - ФИНАЛЬНАЯ ВЕРСИЯ ===");
+            Console.WriteLine("=== КЛИЕНТ NRECAccount (.NET 8) ===");
             Console.WriteLine();
 
             string server = "localhost";
             int port = 7120;
 
             DateTime startTime = new DateTime(2024, 08, 15, 13, 30, 0);
-            DateTime endTime = new DateTime(2024, 08, 15, 13, 30, 0);
-            uint channelId = 1170;
+            DateTime endTime = new DateTime(2024, 08, 16, 13, 30, 0);
+            uint channelId = 1176;
 
             using var client = new NrecAccountClient();
 
@@ -41,80 +41,14 @@ namespace NrecAccountClient
                 Console.WriteLine($"Стек: {ex.StackTrace}");
             }
 
-
-
             try
             {
-
-                // ДЕМОНСТРАЦИЯ: Получение реальных данных энергопотребления
-                Console.WriteLine("?? ПОЛУЧЕНИЕ минутных данных по каналу " + channelId.ToString() + " с " + startTime.ToString() + " по " + endTime.ToString());
+                // ДЕМОНСТРАЦИЯ получения получасовых данных
                 Console.WriteLine("===============================================");
-
-                EnergyDataResponse response = await client.GetEnergyDataByTypeAsync(
-                      channelId
-                      , startTime
-                      , endTime
-                      , NrecProtocolConstants.PARAM_TYPE_MIN,
-                        NrecProtocolConstants.PARAM_MIN_VALUE
-                        );
-
-                if (response == null)
-                {
-                    Console.WriteLine($"!!! Пустой ответ");
-                }
-                else
-                {
-                    Console.WriteLine($"== Ответ ==");
-
-                    Console.WriteLine("Успешность: " + (response.Success ? "Да" : "НЕТ"));
-                    Console.WriteLine("Ошибка: " + (String.IsNullOrEmpty(response.ErrorMessage) ? "НЕТ" : response.ErrorMessage));
-
-                    Console.WriteLine("--> Начало списка полученных данных: ");
-                    if (response.DataPoints != null && response.DataPoints.Count() >= 0)
-                    {
-                        foreach (var dataPoint in response.DataPoints)
-                        {
-                            Console.WriteLine();
-
-                            Console.WriteLine("Дата: " + dataPoint.DateTime.ToString());
-                            Console.WriteLine("Значение: " + dataPoint.Value.ToString());
-                            Console.WriteLine("Канал: " + dataPoint.ChannelId.ToString());
-                            Console.WriteLine("Валидность данных: " + (dataPoint.IsValid ? "Валидны" : "!!! НЕ ВАЛИДНЫ !!!"));
-                            Console.WriteLine("Статус: " + dataPoint.Status.ToString());
-                            Console.WriteLine("Описание статуса: " + dataPoint.StatusDescription);
-
-                            Console.WriteLine("<-- Конец списка полученных данных");
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine("!!! ДАННЫХ НЕ ПОЛУЧЕНО !!!");
-                    }
-                }
-
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"?? Критическая ошибка: {ex.Message}");
-                Console.WriteLine($"Стек: {ex.StackTrace}");
-            }
-
-
-
-            try
-            {
-
-                // ДЕМОНСТРАЦИЯ: Получение реальных данных энергопотребления
                 Console.WriteLine("?? ПОЛУЧЕНИЕ получасовых данных по каналу " + channelId.ToString() + " с " + startTime.ToString() + " по " + endTime.ToString());
                 Console.WriteLine("===============================================");
 
-                EnergyDataResponse response = await client.GetEnergyDataByTypeAsync(
-                      channelId
-                      , startTime
-                      , endTime
-                      , NrecProtocolConstants.PARAM_TYPE_HALF,
-                        NrecProtocolConstants.PARAM_HALF_VALUE
-                        );
+                List<EnergyDataResponse> response = await client.GetHalfHourEnergyDataAsync(channelId, startTime, endTime);
 
                 if (response == null)
                 {
@@ -124,30 +58,34 @@ namespace NrecAccountClient
                 {
                     Console.WriteLine($"== Ответ ==");
 
-                    Console.WriteLine("Успешность: " + (response.Success ? "Да" : "НЕТ"));
-                    Console.WriteLine("Ошибка: " + (String.IsNullOrEmpty(response.ErrorMessage) ? "НЕТ" : response.ErrorMessage));
-
                     Console.WriteLine("--> Начало списка полученных данных: ");
-                    if (response.DataPoints != null && response.DataPoints.Count() >= 0)
+
+                    if (response != null && response.Count() >= 0)
                     {
-                        foreach (var dataPoint in response.DataPoints)
+                        foreach (var energyDataResponse in response)
                         {
-                            Console.WriteLine();
+                            Console.WriteLine("----");
 
-                            Console.WriteLine("Дата: " + dataPoint.DateTime.ToString());
-                            Console.WriteLine("Значение: " + dataPoint.Value.ToString());
-                            Console.WriteLine("Канал: " + dataPoint.ChannelId.ToString());
-                            Console.WriteLine("Валидность данных: " + (dataPoint.IsValid ? "Валидны" : "!!! НЕ ВАЛИДНЫ !!!"));
-                            Console.WriteLine("Статус: " + dataPoint.Status.ToString());
-                            Console.WriteLine("Описание статуса: " + dataPoint.StatusDescription);
+                            Console.WriteLine("Успешность: " + (energyDataResponse.Success ? "Да" : "НЕТ"));
+                            Console.WriteLine("Ошибка: " + (String.IsNullOrEmpty(energyDataResponse.ErrorMessage) ? "НЕТ" : energyDataResponse.ErrorMessage));
 
-                            Console.WriteLine("<-- Конец списка полученных данных");
+                            foreach (var dataPoints in energyDataResponse.DataPoints)
+                            {
+                                Console.WriteLine("Дата: " + dataPoints.DateTime.ToString() + " - " + dataPoints.DateTime.AddMinutes(30).ToString());
+                                Console.WriteLine("Значение: " + dataPoints.Value.ToString());
+                                Console.WriteLine("Канал: " + dataPoints.ChannelId.ToString());
+                                Console.WriteLine("Валидность данных: " + (dataPoints.IsValid ? "Валидны" : "!!! НЕ ВАЛИДНЫ !!!"));
+                                Console.WriteLine("Статус: " + dataPoints.Status.ToString());
+                                Console.WriteLine("Описание статуса: " + dataPoints.StatusDescription);
+                            }
+                            Console.WriteLine("----");
                         }
                     }
                     else
                     {
                         Console.WriteLine("!!! ДАННЫХ НЕ ПОЛУЧЕНО !!!");
                     }
+                    Console.WriteLine("<-- Конец списка полученных данных");
                 }
 
             }
@@ -159,21 +97,18 @@ namespace NrecAccountClient
 
 
 
+            startTime = new DateTime(2024, 08, 01, 0, 0, 0);
+            endTime = new DateTime(2024, 08, 15, 0, 0, 0);
+
+            // ДЕМОНСТРАЦИЯ получения суточных данных
+            Console.WriteLine("");
+            Console.WriteLine("===============================================");
+            Console.WriteLine("?? ПОЛУЧЕНИЕ суточных данных по каналу " + channelId.ToString() + " с " + startTime.ToString() + " по " + endTime.ToString());
+            Console.WriteLine("===============================================");
 
             try
             {
-
-                Console.WriteLine("?? ПОЛУЧЕНИЕ суточных данных по каналу " + channelId.ToString() + " с " + startTime.ToString() + " по " + endTime.ToString());
-                Console.WriteLine("===============================================");
-
-                EnergyDataResponse response = await client.GetEnergyDataByTypeAsync(
-                      channelId
-                      , startTime
-                      , endTime
-                      , NrecProtocolConstants.PARAM_TYPE_DAY,
-                        NrecProtocolConstants.PARAM_DAY_VALUE
-                        );
-
+                List<EnergyDataResponse> response = await client.GetDayEnergyDataAsync(channelId, startTime, endTime);
                 if (response == null)
                 {
                     Console.WriteLine($"!!! Пустой ответ");
@@ -182,51 +117,44 @@ namespace NrecAccountClient
                 {
                     Console.WriteLine($"== Ответ ==");
 
-                    Console.WriteLine("Успешность: " + (response.Success ? "Да" : "НЕТ"));
-                    Console.WriteLine("Ошибка: " + (String.IsNullOrEmpty(response.ErrorMessage) ? "НЕТ" : response.ErrorMessage));
-
                     Console.WriteLine("--> Начало списка полученных данных: ");
-                    if (response.DataPoints != null && response.DataPoints.Count() >= 0)
+
+                    if (response != null && response.Count() >= 0)
                     {
-                        foreach (var dataPoint in response.DataPoints)
+                        foreach (var energyDataResponse in response)
                         {
-                            Console.WriteLine();
+                            Console.WriteLine("----");
 
-                            Console.WriteLine("Дата: " + dataPoint.DateTime.ToString());
-                            Console.WriteLine("Значение: " + dataPoint.Value.ToString());
-                            Console.WriteLine("Канал: " + dataPoint.ChannelId.ToString());
-                            Console.WriteLine("Валидность данных: " + (dataPoint.IsValid ? "Валидны" : "!!! НЕ ВАЛИДНЫ !!!"));
-                            Console.WriteLine("Статус: " + dataPoint.Status.ToString());
-                            Console.WriteLine("Описание статуса: " + dataPoint.StatusDescription);
+                            Console.WriteLine("Успешность: " + (energyDataResponse.Success ? "Да" : "НЕТ"));
+                            Console.WriteLine("Ошибка: " + (String.IsNullOrEmpty(energyDataResponse.ErrorMessage) ? "НЕТ" : energyDataResponse.ErrorMessage));
 
-                            Console.WriteLine("<-- Конец списка полученных данных");
+                            foreach (var dataPoints in energyDataResponse.DataPoints)
+                            {
+                                Console.WriteLine("Дата: " + dataPoints.DateTime.ToString() + " - " + dataPoints.DateTime.AddDays(1).ToString());
+                                Console.WriteLine("Значение: " + dataPoints.Value.ToString());
+                                Console.WriteLine("Канал: " + dataPoints.ChannelId.ToString());
+                                Console.WriteLine("Валидность данных: " + (dataPoints.IsValid ? "Валидны" : "!!! НЕ ВАЛИДНЫ !!!"));
+                                Console.WriteLine("Статус: " + dataPoints.Status.ToString());
+                                Console.WriteLine("Описание статуса: " + dataPoints.StatusDescription);
+                            }
+                            Console.WriteLine("----");
                         }
                     }
                     else
                     {
                         Console.WriteLine("!!! ДАННЫХ НЕ ПОЛУЧЕНО !!!");
                     }
+                    Console.WriteLine("<-- Конец списка полученных данных");
                 }
-
             }
+
+
             catch (Exception ex)
             {
                 Console.WriteLine($"?? Критическая ошибка: {ex.Message}");
                 Console.WriteLine($"Стек: {ex.StackTrace}");
             }
 
-            try
-            {
-                Console.WriteLine();
-                Console.WriteLine("?? Отключение...");
-                client.Disconnect();
-                Console.WriteLine("? Отключение выполнено");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"?? Критическая ошибка: {ex.Message}");
-                Console.WriteLine($"Стек: {ex.StackTrace}");
-            }
 
             Console.WriteLine();
             Console.WriteLine("=== ПРОГРАММА ЗАВЕРШЕНА ===");

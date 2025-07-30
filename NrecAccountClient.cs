@@ -262,149 +262,6 @@ namespace NrecAccountClient
             }
         }
 
-
-        /// <summary>
-        /// Получает исторические данные энергопотребления за указанный период
-        /// </summary>
-        public async Task<EnergyDataResponse> GetEnergyDataHistoricalAsync(uint channelId, DateTime startDate, DateTime endDate)
-        {
-            if (_stream == null)
-                return new EnergyDataResponse { Success = false, ErrorMessage = "Нет подключения к серверу" };
-
-            try
-            {
-                // Создаем новое подключение для каждого запроса
-                Disconnect();
-                if (!Connect(_host, _port))
-                {
-                    return new EnergyDataResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
-                }
-
-                // Вычисляем количество получасовых интервалов
-                var totalMinutes = (endDate - startDate).TotalMinutes;
-                var halfHourIntervals = Math.Max(1, (int)Math.Ceiling(totalMinutes / 30.0));
-
-                // Создаем запрос на получение данных
-                var paramDescr = new NrecAccountParamDescr
-                {
-                    Id = channelId,
-                    DataType = NrecProtocolConstants.PARAM_TYPE_HALF,
-                    DataSubtype = NrecProtocolConstants.PARAM_HALF_VALUE,
-                    DateTime = new DateTimeRec(startDate),
-                    Zone = 0,
-                    NCuts = (ushort)halfHourIntervals,
-                    NDays = (ushort)Math.Max(1, (int)Math.Ceiling((endDate - startDate).TotalDays)),
-                    AppParam = 0
-                };
-
-                var paramData = StructureToBytes(paramDescr);
-                var requestData = new byte[sizeof(uint) + paramData.Length];
-
-                // Количество параметров = 1
-                BitConverter.GetBytes((uint)1).CopyTo(requestData, 0);
-                // Данные параметра
-                paramData.CopyTo(requestData, sizeof(uint));
-
-                var header = new NrecSockHeader
-                {
-                    Ident = NrecProtocolConstants.ACCOUNT_IDENTIFIER,
-                    Oper = 0x0005, // PARAM_GETBYDESCR
-                    Length = (uint)requestData.Length,
-                    HResult = 0,
-                    Crc = CalculateModbusCrc(requestData),
-                    Sum = 0
-                };
-
-                header.Sum = CalculateHeaderSum(header);
-                var headerBytes = StructureToBytes(header);
-
-                // Отправляем запрос
-                await _stream.WriteAsync(headerBytes, 0, headerBytes.Length);
-                await _stream.WriteAsync(requestData, 0, requestData.Length);
-
-                // Читаем ответ с увеличенным таймаутом
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                var responseData = await ReadResponseWithRetryAsync(cts.Token);
-
-                if (responseData != null && responseData.Length >= 4)
-                {
-                    return ParseEnergyDataResponse(responseData, startDate, endDate);
-                }
-                else
-                {
-                    return new EnergyDataResponse { Success = false, ErrorMessage = "Пустой ответ от сервера" };
-                }
-            }
-            catch (Exception ex)
-            {
-                return new EnergyDataResponse { Success = false, ErrorMessage = $"Ошибка запроса данных: {ex.Message}" };
-            }
-        }
-
-        /// <summary>
-        /// Получает информацию о зонах системы
-        /// </summary>
-        public async Task<SystemZonesResponse> GetSystemZonesAsync()
-        {
-            if (_stream == null)
-                return new SystemZonesResponse { Success = false, ErrorMessage = "Нет подключения к серверу" };
-
-            try
-            {
-                // Создаем новое подключение
-                Disconnect();
-                if (!Connect(_host, _port))
-                {
-                    return new SystemZonesResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
-                }
-
-                var header = new NrecSockHeader
-                {
-                    Ident = NrecProtocolConstants.ACCOUNT_IDENTIFIER,
-                    Oper = 0x0006, // PARAM_GETZONES
-                    Length = 0,
-                    HResult = 0,
-                    Crc = 0,
-                    Sum = 0
-                };
-
-                header.Sum = CalculateHeaderSum(header);
-                var headerBytes = StructureToBytes(header);
-
-                // Отправляем запрос
-                await _stream.WriteAsync(headerBytes, 0, headerBytes.Length);
-
-                // Читаем ответ
-                await Task.Delay(1000);
-
-                if (_stream.DataAvailable)
-                {
-                    var responseHeader = new byte[16];
-                    await _stream.ReadAsync(responseHeader, 0, 16);
-                    var parsedHeader = BytesToStructure<NrecSockHeader>(responseHeader);
-
-                    if (parsedHeader.Length > 0)
-                    {
-                        var responseData = new byte[parsedHeader.Length];
-                        await _stream.ReadAsync(responseData, 0, responseData.Length);
-
-                        return new SystemZonesResponse
-                        {
-                            Success = true,
-                            RawData = responseData,
-                            ErrorMessage = null
-                        };
-                    }
-                }
-
-                return new SystemZonesResponse { Success = false, ErrorMessage = "Нет данных о зонах" };
-            }
-            catch (Exception ex)
-            {
-                return new SystemZonesResponse { Success = false, ErrorMessage = $"Ошибка запроса зон: {ex.Message}" };
-            }
-        }
-
         /// <summary>
         /// Чтение ответа с повторными попытками
         /// </summary>
@@ -454,11 +311,11 @@ namespace NrecAccountClient
             try
             {
                 // Создаем новое подключение для каждого запроса
-                Disconnect();
-                if (!Connect(_host, _port))
-                {
-                    return new EnergyDataResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
-                }
+                //Disconnect();
+                //if (!Connect(_host, _port))
+                //{
+                //    return new EnergyDataResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
+                //}
 
                 // Вычисляем количество интервалов в зависимости от типа данных
                 var intervals = CalculateIntervalsByDataType(startDate, endDate, dataType);
@@ -616,5 +473,96 @@ namespace NrecAccountClient
                 _ => $"Неизвестный статус ({status})"
             };
         }
+
+        public async Task<List<EnergyDataResponse>> GetHalfHourEnergyDataAsync(uint channelId, DateTime startTime, DateTime endTime)
+        {
+            List<EnergyDataResponse> energyDataResponseList = new List<EnergyDataResponse>();
+            DateTime iterationTime;
+            DateTime startIterationTime;
+            DateTime endIterationTime;
+
+            DateTime timeTmp1 = new DateTime(startTime.Year, startTime.Month, startTime.Day, startTime.Hour, 0, 0);
+            DateTime timeTmp2 = new DateTime(startTime.Year, startTime.Month, startTime.Day, startTime.Hour, 0, 0).AddMinutes(30);
+            DateTime timeTmp3 = new DateTime(startTime.Year, startTime.Month, startTime.Day, startTime.Hour, 0, 0).AddMinutes(60);
+            if (startTime == timeTmp1 || startTime == timeTmp2)
+                startIterationTime = startTime;
+            else
+            {
+                if (startTime > timeTmp1 && startTime < timeTmp2)
+                {
+                    startIterationTime = timeTmp2;
+                }
+                else
+                {
+                    startIterationTime = timeTmp3;
+                }
+            }
+
+            timeTmp1 = new DateTime(endTime.Year, endTime.Month, endTime.Day, endTime.Hour, 0, 0);
+            timeTmp2 = new DateTime(endTime.Year, endTime.Month, endTime.Day, endTime.Hour, 0, 0).AddMinutes(30);
+            if (endTime == timeTmp1 || endTime == timeTmp2)
+                endIterationTime = endTime;
+            else
+            {
+                if (endTime > timeTmp1 && endTime < timeTmp2)
+                {
+                    endIterationTime = timeTmp1;
+                }
+                else
+                {
+                    endIterationTime = timeTmp2;
+                }
+            }
+
+            iterationTime = startIterationTime;
+
+            while (iterationTime <= endIterationTime)
+            {
+                var response = await GetEnergyDataByTypeAsync(channelId, iterationTime, iterationTime, NrecProtocolConstants.PARAM_TYPE_HALF, NrecProtocolConstants.PARAM_HALF_VALUE);
+                if (response != null)
+                {
+                    energyDataResponseList.Add(response);
+                }
+                iterationTime = iterationTime.AddMinutes(30);
+            }
+
+            return energyDataResponseList;
+        }
+
+        public async Task<List<EnergyDataResponse>> GetDayEnergyDataAsync(uint channelId, DateTime startTime, DateTime endTime)
+        {
+            List<EnergyDataResponse> energyDataResponseList = new List<EnergyDataResponse>();
+            DateTime iterationTime;
+            DateTime startIterationTime;
+            DateTime endIterationTime;
+
+            DateTime timeTmp1 = new DateTime(startTime.Year, startTime.Month, startTime.Day, 0, 0, 0);
+            if (startTime == timeTmp1)
+            {
+                startIterationTime = startTime;
+            }
+            else
+            {
+                startIterationTime = timeTmp1.AddDays(1);
+            }
+
+            endIterationTime = new DateTime(endTime.Year, endTime.Month, endTime.Day, 0, 0, 0);
+
+            iterationTime = startIterationTime;
+
+            while (iterationTime <= endIterationTime)
+            {
+                var response = await GetEnergyDataByTypeAsync(channelId, iterationTime, iterationTime, NrecProtocolConstants.PARAM_TYPE_DAY, NrecProtocolConstants.PARAM_DAY_VALUE);
+                if (response != null)
+                {
+                    energyDataResponseList.Add(response);
+                }
+                iterationTime = iterationTime.AddDays(1);
+            }
+
+            return energyDataResponseList;
+        }
+
+
     }
 }

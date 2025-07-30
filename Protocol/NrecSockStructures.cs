@@ -93,7 +93,7 @@ namespace NrecAccountClient.Protocol
         public byte Second;      // bSec - секунды
         public byte Minute;      // bMin - минуты
         public byte Hour;        // bHour - часы
-        
+
         public TimeRec(byte hour = 0, byte min = 0, byte sec = 0, byte handr = 0)
         {
             Hour = hour;
@@ -110,7 +110,7 @@ namespace NrecAccountClient.Protocol
         public byte Day;         // bDay - день
         public byte Month;       // bMon - месяц
         public ushort Year;      // wYear - год
-        
+
         public DateRec(ushort year = 0, byte mon = 0, byte day = 0)
         {
             Year = year;
@@ -125,13 +125,13 @@ namespace NrecAccountClient.Protocol
     {
         public TimeRec Time;     // time - время
         public DateRec Date;     // date - дата
-        
+
         public DateTimeRec(DateTime dateTime)
         {
             Date = new DateRec((ushort)dateTime.Year, (byte)dateTime.Month, (byte)dateTime.Day);
             Time = new TimeRec((byte)dateTime.Hour, (byte)dateTime.Minute, (byte)dateTime.Second);
         }
-        
+
         public DateTime ToDateTime()
         {
             return new DateTime(Date.Year, Date.Month, Date.Day, Time.Hour, Time.Minute, Time.Second);
@@ -187,7 +187,7 @@ namespace NrecAccountClient.Protocol
         public string GetName()
         {
             if (Name == null) return string.Empty;
-            
+
             int nullIndex = Array.IndexOf(Name, (byte)0);
             int length = nullIndex >= 0 ? nullIndex : Name.Length;
             return System.Text.Encoding.GetEncoding(1251).GetString(Name, 0, length);
