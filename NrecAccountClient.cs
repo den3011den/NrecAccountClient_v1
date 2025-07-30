@@ -14,6 +14,8 @@ namespace NrecAccountClient
         private NetworkStream? _stream;
         private bool _disposed = false;
         private ushort _requestId = 1;
+        private string _host = "localhost";
+        private int _port = NrecProtocolConstants.DEFAULT_PORT;
 
         /// <summary>
         /// Подключается к серверу NRECAccount
@@ -21,22 +23,26 @@ namespace NrecAccountClient
         /// <param name="host">Адрес сервера</param>
         /// <param name="port">Порт сервера</param>
         /// <returns>true в случае успешного подключения</returns>
-        public bool Connect(string host, int port)
+        public bool Connect(string host = "localhost", int port = NrecProtocolConstants.DEFAULT_PORT)
         {
+
+            _host = host;
+            _port = port;
+
             try
             {
                 Disconnect();
-
                 _tcpClient = new TcpClient();
-                _tcpClient.Connect(host, port);
+                _tcpClient.Connect(_host, _port);
                 _stream = _tcpClient.GetStream();
 
-                Console.WriteLine($"? Успешно подключен к серверу {host}:{port}");
+
+                Console.WriteLine($"? Успешно подключен к серверу {_host}:{_port}");
                 return true;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"? Ошибка подключения к серверу {host}:{port}: {ex.Message}");
+                Console.WriteLine($"? Ошибка подключения к серверу {_host}:{_port}: {ex.Message}");
                 Disconnect();
                 return false;
             }
@@ -269,7 +275,7 @@ namespace NrecAccountClient
             {
                 // Создаем новое подключение для каждого запроса
                 Disconnect();
-                if (!Connect(String.IsNullOrEmpty(SD.Server) ? "localhost" : SD.Server, int.IsPositive(SD.Port) ? SD.Port : NrecProtocolConstants.DEFAULT_PORT))
+                if (!Connect(_host, _port))
                 {
                     return new EnergyDataResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
                 }
@@ -347,7 +353,7 @@ namespace NrecAccountClient
             {
                 // Создаем новое подключение
                 Disconnect();
-                if (!Connect(String.IsNullOrEmpty(SD.Server) ? "localhost" : SD.Server, int.IsPositive(SD.Port) ? SD.Port : NrecProtocolConstants.DEFAULT_PORT))
+                if (!Connect(_host, _port))
                 {
                     return new SystemZonesResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
                 }
@@ -449,7 +455,7 @@ namespace NrecAccountClient
             {
                 // Создаем новое подключение для каждого запроса
                 Disconnect();
-                if (!Connect(String.IsNullOrEmpty(SD.Server) ? "localhost" : SD.Server, int.IsPositive(SD.Port) ? SD.Port : NrecProtocolConstants.DEFAULT_PORT))
+                if (!Connect(_host, _port))
                 {
                     return new EnergyDataResponse { Success = false, ErrorMessage = "Не удалось подключиться к серверу" };
                 }
