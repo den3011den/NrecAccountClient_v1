@@ -616,42 +616,5 @@ namespace NrecAccountClient
                 _ => $"Неизвестный статус ({status})"
             };
         }
-
-        /// <summary>
-        /// Получает описание типа данных
-        /// </summary>
-        /// <param name="dataType">Тип данных</param>
-        /// <returns>Описание типа</returns>
-        public static string GetDataTypeDescription(byte dataType)
-        {
-            return dataType switch
-            {
-                NrecProtocolConstants.PARAM_TYPE_CURRENT => "Текущие данные",
-                NrecProtocolConstants.PARAM_TYPE_MIN => "Минутные данные",
-                NrecProtocolConstants.PARAM_TYPE_HALF => "Получасовые данные (HALF файлы)",
-                NrecProtocolConstants.PARAM_TYPE_DAY => "Суточные данные (DAY файлы)",
-                NrecProtocolConstants.PARAM_TYPE_REG => "Регистры",
-                NrecProtocolConstants.PARAM_TYPE_MONTH => "Месячные данные",
-                _ => $"Неизвестный тип ({dataType})"
-            };
-        }
-
-        /// <summary>
-        /// Получает описание подтипа данных
-        /// </summary>
-        /// <param name="dataSubtype">Подтип данных</param>
-        /// <returns>Описание подтипа</returns>
-        public static string GetDataSubtypeDescription(byte dataSubtype)
-        {
-            return dataSubtype switch
-            {
-                1 => "Значение",
-                2 => "Минимум",
-                3 => "Максимум",
-                4 => "Среднее",
-                5 => "Сумма",
-                _ => $"Неизвестный подтип ({dataSubtype})"
-            };
-        }
     }
 }
