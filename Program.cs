@@ -15,7 +15,7 @@ namespace NrecAccountClient
 
             DateTime startTime = new DateTime(2024, 08, 15, 13, 30, 0);
             DateTime endTime = new DateTime(2024, 08, 16, 13, 30, 0);
-            uint channelId = 1176;
+            uint channelId = 1496;
 
             using var client = new NrecAccountClient(server, port);
 
