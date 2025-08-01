@@ -176,24 +176,6 @@ namespace NrecAccountClient.Protocol
         }
     }
 
-    // Ёлемент зоны (если понадобитс€)
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    public struct NrecAccountZoneItem
-    {
-        public uint Id;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 51)]
-        public byte[] Name;
-
-        public string GetName()
-        {
-            if (Name == null) return string.Empty;
-
-            int nullIndex = Array.IndexOf(Name, (byte)0);
-            int length = nullIndex >= 0 ? nullIndex : Name.Length;
-            return System.Text.Encoding.GetEncoding(1251).GetString(Name, 0, length);
-        }
-    }
-
     //  лассы дл€ ответов API
     public class EnergyDataResponse
     {
@@ -210,12 +192,5 @@ namespace NrecAccountClient.Protocol
         public uint ChannelId { get; set; }
         public bool IsValid { get; set; }
         public string StatusDescription { get; set; } = "";
-    }
-
-    public class SystemZonesResponse
-    {
-        public bool Success { get; set; }
-        public string? ErrorMessage { get; set; }
-        public byte[]? RawData { get; set; }
     }
 }
