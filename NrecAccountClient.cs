@@ -14,21 +14,40 @@ namespace NrecAccountClient
         private NetworkStream? _stream;
         private bool _disposed = false;
         private ushort _requestId = 1;
-        private string _host = "localhost";
-        private int _port = NrecProtocolConstants.DEFAULT_PORT;
+        private string _host;
+        private int _port;
+
+
+        /// <summary>
+        /// Конструктор по умолчанию
+        /// IP сервера NRECAccount будет равен по умолчанию "localhost"
+        /// Порт сервера NRECAccount будет равен NrecProtocolConstants.DEFAULT_PORT (обычно 7120 если не переопределена константа NrecProtocolConstants.DEFAULT_PORT
+        /// </summary>
+        public NrecAccountClient()
+        {
+            _host = "localhost";
+            _port = NrecProtocolConstants.DEFAULT_PORT;
+        }
+
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="host">IP сервера NRECAccount</param>
+        /// <param name="port">Порт сервера NRECAccount</param>
+        public NrecAccountClient(string host, int port)
+        {
+            _host = host;
+            _port = port;
+        }
+
 
         /// <summary>
         /// Подключается к серверу NRECAccount
         /// </summary>
-        /// <param name="host">Адрес сервера</param>
-        /// <param name="port">Порт сервера</param>
         /// <returns>true в случае успешного подключения</returns>
-        public bool Connect(string host = "localhost", int port = NrecProtocolConstants.DEFAULT_PORT)
+        public bool Connect()
         {
-
-            _host = host;
-            _port = port;
-
             try
             {
                 Disconnect();

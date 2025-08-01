@@ -17,13 +17,13 @@ namespace NrecAccountClient
             DateTime endTime = new DateTime(2024, 08, 16, 13, 30, 0);
             uint channelId = 1176;
 
-            using var client = new NrecAccountClient();
+            using var client = new NrecAccountClient(server, port);
 
             try
             {
                 // Подключение
                 Console.WriteLine("?? Подключение к серверу " + server + ": " + port.ToString() + " ...");
-                bool connected = client.Connect(server, port);
+                bool connected = client.Connect();
 
                 if (!connected)
                 {
